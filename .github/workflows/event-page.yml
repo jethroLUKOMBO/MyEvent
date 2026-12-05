@@ -159,6 +159,14 @@ jobs:
                   if e.get("poster_url"):
                       try: poster = Image.open(io.BytesIO(get(e["poster_url"]))).convert("RGB")
                       except Exception as x: print("affiche illisible", e["id"], x)
+                  if poster:  # images légères pour l'application : affiche réduite + fond déjà flouté (chargement rapide)
+                      p = poster.copy(); p.thumbnail((900, 700), Image.LANCZOS)
+                      b = ImageOps.fit(poster, (240, 160)).filter(ImageFilter.GaussianBlur(9))
+                      b = Image.blend(b, Image.new("RGB", b.size, "#000000"), .2)
+                      for im, nm, qy in ((p, "p.jpg", 78), (b, "b.jpg", 60)):
+                          bb = io.BytesIO(); im.save(bb, "JPEG", quality=qy, optimize=True, progressive=True)
+                          fp = os.path.join(dirp, nm)
+                          if not os.path.exists(fp) or open(fp, "rb").read() != bb.getvalue(): open(fp, "wb").write(bb.getvalue())
                   buf = io.BytesIO(); card(e, poster).save(buf, "JPEG", quality=82, optimize=True)
                   jp = os.path.join(dirp, "og.jpg")
                   old = open(jp, "rb").read() if os.path.exists(jp) else b""
